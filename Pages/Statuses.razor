@@ -1,0 +1,156 @@
+@page "/statuses"
+@using ReleaseTrackerWeb.Data
+@using StatusModel = ReleaseTrackerWeb.Models.ReleaseStatus
+@inject DatabaseContext Database
+@inject IJSRuntime JS
+
+<h3>Statuses</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="ShowAddModal">Add New Status</button>
+</div>
+
+@if (StatusList.Any())
+{
+    <table class="table table-striped" style="width: auto;">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 150px;">Name</th>
+                <th style="width: 100px;">Preview</th>
+                <th style="width: 80px;">Is Go</th>
+                <th style="width: 80px;">Active</th>
+                <th style="width: 150px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var status in StatusList)
+            {
+                <tr>
+                    <td>@status.Name</td>
+                    <td>
+                        <span class="badge @GetStatusBadgeClass(status.Name)">@status.Name</span>
+                    </td>
+                    <td>
+                        <input type="checkbox" checked="@status.IsGo" disabled />
+                    </td>
+                    <td>
+                        <input type="checkbox" checked="@status.Active" disabled />
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" @onclick="() => ShowEditModal(status)">Edit</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteItem(status.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No statuses found.</p>
+}
+
+@if (ShowModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(IsEditing ? "Edit Status" : "Add New Status")</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label>Name *</label>
+                        <input type="text" class="form-control" @bind="CurrentItem.Name" />
+                    </div>
+                    <div class="mb-3">
+                        <label>
+                            <input type="checkbox" @bind="CurrentItem.IsGo" /> Is Go
+                        </label>
+                    </div>
+                    <div class="mb-3">
+                        <label>
+                            <input type="checkbox" @bind="CurrentItem.Active" /> Active
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                    <button type="button" class="btn btn-primary" @onclick="SaveItem" disabled="@string.IsNullOrWhiteSpace(CurrentItem.Name)">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<StatusModel> StatusList = new();
+    private bool ShowModal = false;
+    private bool IsEditing = false;
+    private StatusModel CurrentItem = new();
+
+    private string GetStatusBadgeClass(string statusName)
+    {
+        return statusName switch
+        {
+            "No-Go" => "bg-danger",
+            "Go" => "bg-success",
+            "Blocked" => "bg-warning text-dark",
+            "Pending Review" => "bg-warning text-dark",
+            _ => "bg-secondary"
+        };
+    }
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+    }
+
+    private void LoadData()
+    {
+        StatusList = Database.GetAllReleaseStatuses();
+    }
+
+    private void ShowAddModal()
+    {
+        CurrentItem = new StatusModel { Active = true };
+        IsEditing = false;
+        ShowModal = true;
+    }
+
+    private void ShowEditModal(StatusModel status)
+    {
+        CurrentItem = new StatusModel { Id = status.Id, Name = status.Name, IsGo = status.IsGo, Active = status.Active };
+        IsEditing = true;
+        ShowModal = true;
+    }
+
+    private void CloseModal()
+    {
+        ShowModal = false;
+    }
+
+    private void SaveItem()
+    {
+        if (IsEditing)
+        {
+            Database.UpdateReleaseStatus(CurrentItem);
+        }
+        else
+        {
+            Database.AddReleaseStatus(CurrentItem);
+        }
+        CloseModal();
+        LoadData();
+    }
+
+    private async Task DeleteItem(int id)
+    {
+        if (await JS.InvokeAsync<bool>("Confirm", "Are you sure you want to delete this status?"))
+        {
+            Database.DeleteReleaseStatus(id);
+            LoadData();
+        }
+    }
+}

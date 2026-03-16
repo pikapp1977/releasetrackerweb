@@ -1,0 +1,12 @@
+As a release manager, I have to send an email out to stakeholders that itemizes each application that will be released in a given sprint along with each release item in a bulleted format. 
+
+So the bulleted list should include:
+
+1. Each Application that is being released along with a sub bullet of each of the release items going for that application that includes the Work Item ID and Title formatted as XXXXX: This is my Title 
+2. The start time of the application release 
+3. the duration of the release 
+4. The "Downtime" value
+
+I need this formatted in a professional appropriately bulleted list that I can copy and paste into an email. 
+
+If this can be presented in a Modal window where I can just copy the list that would be great - I can then copy and paste it into an email 

@@ -1,0 +1,167 @@
+@page "/reports"
+@using ReleaseTrackerWeb.Data
+@using ReleaseTrackerWeb.Services
+@using ReleaseTrackerWeb.Models
+@inject DatabaseContext Database
+@inject ReportService ReportService
+@inject IJSRuntime JS
+
+<h3>Generate Release Notes</h3>
+
+<div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0" style="color: white;">PDF Report</h5>
+    </div>
+    <div class="card-body">
+        <div class="mb-3">
+            <label>Sprint Number *</label>
+            <input type="number" class="form-control" style="max-width: 200px;" @bind="SprintNumber" />
+        </div>
+        
+        <button class="btn btn-primary" @onclick="GenerateReport" disabled="@(!SprintNumber.HasValue || SprintNumber <= 0)">
+            Generate PDF Report
+        </button>
+    </div>
+</div>
+
+<h3 class="mt-4">Generate Email Notification</h3>
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0" style="color: white;">Email Export</h5>
+    </div>
+    <div class="card-body">
+        <div class="mb-3">
+            <label>Sprint Number *</label>
+            <input type="number" class="form-control" style="max-width: 200px;" @bind="EmailSprintNumber" />
+        </div>
+        
+        <button class="btn btn-primary" @onclick="GenerateEmailExport" disabled="@(!EmailSprintNumber.HasValue || EmailSprintNumber <= 0)">
+            Generate Email Content
+        </button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="alert alert-info mt-3">@Message</div>
+}
+
+@if (ShowEmailModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" style="color: white;">Email Export - Sprint @EmailSprintNumber</h5>
+                    <button type="button" class="btn-close" @onclick="CloseEmailModal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted mb-2">Copy and paste the content below into your email:</p>
+                    <textarea class="form-control" rows="20" readonly>@EmailContent</textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseEmailModal">Close</button>
+                    <button type="button" class="btn btn-primary" @onclick="CopyToClipboard">Copy to Clipboard</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private int? SprintNumber { get; set; }
+    private int? EmailSprintNumber { get; set; }
+    private string Message = string.Empty;
+    private bool ShowEmailModal = false;
+    private string EmailContent = string.Empty;
+
+    private async Task GenerateReport()
+    {
+        if (!SprintNumber.HasValue || SprintNumber <= 0)
+        {
+            Message = "Please enter a valid sprint number.";
+            return;
+        }
+
+        try
+        {
+            var fileName = $"CM_{DateTime.Now:MMddyyyy}.pdf";
+            var tempPath = Path.Combine(Path.GetTempPath(), fileName);
+            
+            ReportService.GenerateReleaseNotesReport(SprintNumber.Value, tempPath);
+
+            var fileBytes = await File.ReadAllBytesAsync(tempPath);
+            var base64 = Convert.ToBase64String(fileBytes);
+            
+            await JS.InvokeVoidAsync("BlazorDownloadFile", fileName, "application/pdf", base64);
+            
+            Message = $"Report generated: {fileName}";
+            File.Delete(tempPath);
+        }
+        catch (Exception ex)
+        {
+            Message = $"Error generating report: {ex.Message}";
+        }
+    }
+
+    private void GenerateEmailExport()
+    {
+        if (!EmailSprintNumber.HasValue || EmailSprintNumber <= 0)
+        {
+            Message = "Please enter a valid sprint number.";
+            return;
+        }
+
+        var plans = Database.GetAllReleasePlans().Where(p => p.SprintNumber == EmailSprintNumber).ToList();
+        var releaseItems = Database.GetReleaseItemsBySprint(EmailSprintNumber.Value);
+        
+        var groupedItems = releaseItems.GroupBy(i => i.Application?.Name ?? "(No Application)").OrderBy(g => g.Key);
+        
+        var sb = new System.Text.StringBuilder();
+        
+        foreach (var appGroup in groupedItems)
+        {
+            var appReleases = plans.SelectMany(p => p.Applications).Where(a => a.Application?.Name == appGroup.Key).ToList();
+            var appRelease = appReleases.FirstOrDefault();
+            
+            sb.AppendLine($"• {appGroup.Key}");
+            
+            if (appRelease != null)
+            {
+                if (appRelease.PlannedStartTime.HasValue)
+                {
+                    sb.AppendLine($"  - Start Time: {appRelease.PlannedStartTime.Value.ToString("h:mm tt")}");
+                }
+                if (appRelease.DeploymentDurationMinutes.HasValue)
+                {
+                    sb.AppendLine($"  - Duration: {appRelease.DeploymentDurationMinutes} minutes");
+                }
+                if (!string.IsNullOrEmpty(appRelease.Downtime))
+                {
+                    sb.AppendLine($"  - Downtime: {appRelease.Downtime}");
+                }
+            }
+            
+            foreach (var item in appGroup.OrderBy(i => i.WorkItemId))
+            {
+                sb.AppendLine($"  - {item.WorkItemId}: {item.Title}");
+            }
+            sb.AppendLine();
+        }
+        
+        EmailContent = sb.ToString();
+        ShowEmailModal = true;
+    }
+
+    private async Task CopyToClipboard()
+    {
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", EmailContent);
+        Message = "Copied to clipboard!";
+    }
+
+    private void CloseEmailModal()
+    {
+        ShowEmailModal = false;
+    }
+}

@@ -1,0 +1,369 @@
+@page "/"
+@using ReleaseTrackerWeb.Data
+@using ReleaseTrackerWeb.Models
+@inject DatabaseContext Database
+@inject IJSRuntime JS
+
+<h3>Release Items</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="ShowAddModal">Add New Release Item</button>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-2">
+        <label>Filter by Sprint:</label>
+        <input type="number" class="form-control" @bind="FilterSprintNumber" @oninput="OnFilterChanged" placeholder="Enter sprint number" />
+    </div>
+    <div class="col-md-3">
+        <label>Filter by Status:</label>
+        <select class="form-select" @bind="FilterStatusId">
+            <option value="">All Statuses</option>
+            @foreach (var status in Statuses)
+            {
+                <option value="@status.Id">@status.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label>Filter by Release Date:</label>
+        <input type="date" class="form-control" @bind="FilterReleaseDate" />
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-secondary" @onclick="ClearFilters">Clear Filters</button>
+    </div>
+</div>
+
+@if (FilteredItems.Any())
+{
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th style="text-align: center; vertical-align: middle;">Sprint</th>
+                <th style="text-align: center; vertical-align: middle;">ID</th>
+                <th style="text-align: center; vertical-align: middle;">Title</th>
+                <th style="text-align: center; vertical-align: middle;">Developer</th>
+                <th style="text-align: center; vertical-align: middle;">Tester</th>
+                <th style="text-align: center; vertical-align: middle;">Status</th>
+                <th style="width: 50px;"></th>
+                <th style="text-align: center; vertical-align: middle;">Application</th>
+                <th style="text-align: center; vertical-align: middle;">Release Date</th>
+                <th style="text-align: center; vertical-align: middle;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in FilteredItems)
+            {
+                <tr>
+                    <td>@item.SprintNumber</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(item.WorkItemUrl))
+                        {
+                            <a href="@item.WorkItemUrl" target="_blank">@item.WorkItemId</a>
+                        }
+                        else
+                        {
+                            @item.WorkItemId
+                        }
+                    </td>
+                    <td>@item.Title</td>
+                    <td style="white-space: nowrap; vertical-align: middle;">@item.DeveloperName</td>
+                    <td style="white-space: nowrap; vertical-align: middle;">@item.TesterName</td>
+                    <td style="vertical-align: middle;">
+                        <select class="form-select form-select-sm" style="width: auto;" @onchange="(e) => UpdateStatus(item, e.Value)">
+                            @foreach (var status in Statuses)
+                            {
+                                <option value="@status.Id" selected="@(item.StatusId == status.Id)">@status.Name</option>
+                            }
+                        </select>
+                    </td>
+                    <td style="text-align: center; vertical-align: middle;">
+                        <span style="@GetIndicatorStyle(item.StatusName)"></span>
+                    </td>
+                    <td style="vertical-align: middle; white-space: nowrap;">@item.ApplicationName</td>
+                    <td style="vertical-align: middle;">
+                        <input type="date" class="form-control form-control-sm" style="width: 150px;" 
+                               value="@(item.ReleaseDate?.ToString("yyyy-MM-dd"))" 
+                               @onchange="(e) => UpdateReleaseDate(item, e.Value)" />
+                    </td>
+                    <td style="vertical-align: middle;">
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-primary" @onclick="() => ShowEditModal(item)">Edit</button>
+                            <button class="btn btn-sm btn-danger" @onclick="() => DeleteItem(item.Id)">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No release items found.</p>
+}
+
+@if (ShowModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(IsEditing ? "Edit Release Item" : "Add New Release Item")</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Sprint Number *</label>
+                            <input type="number" class="form-control" @bind="CurrentItem.SprintNumber" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Work Item ID *</label>
+                            <input type="text" class="form-control" @bind="CurrentItem.WorkItemId" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label>Title *</label>
+                            <input type="text" class="form-control" @bind="CurrentItem.Title" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label>Work Item URL</label>
+                            <input type="text" class="form-control" @bind="CurrentItem.WorkItemUrl" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Developer</label>
+                            <select class="form-select" @bind="CurrentItem.DeveloperId">
+                                <option value="">-- Select Developer --</option>
+                                @foreach (var dev in Developers)
+                                {
+                                    <option value="@dev.Id">@dev.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Tester</label>
+                            <select class="form-select" @bind="CurrentItem.TesterId">
+                                <option value="">-- Select Tester --</option>
+                                @foreach (var tester in Testers)
+                                {
+                                    <option value="@tester.Id">@tester.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Status</label>
+                            <select class="form-select" @bind="CurrentItem.StatusId">
+                                <option value="">-- Select Status --</option>
+                                @foreach (var status in Statuses)
+                                {
+                                    <option value="@status.Id">@status.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Application</label>
+                            <select class="form-select" @bind="CurrentItem.ApplicationId">
+                                <option value="">-- Select Application --</option>
+                                @foreach (var app in Applications)
+                                {
+                                    <option value="@app.Id">@app.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Release Date</label>
+                            <input type="date" class="form-control" @bind="CurrentItem.ReleaseDate" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label>Notes</label>
+                        <textarea class="form-control" rows="3" @bind="CurrentItem.Notes"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label>About</label>
+                        <textarea class="form-control" rows="2" @bind="CurrentItem.About"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                    <button type="button" class="btn btn-primary" @onclick="SaveItem" disabled="@(!CanSave)">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ReleaseItem> AllItems = new();
+    private List<Developer> Developers = new();
+    private List<Tester> Testers = new();
+    private List<ReleaseStatus> Statuses = new();
+    private List<Application> Applications = new();
+
+    private int? FilterSprintNumber;
+    private int? FilterStatusId;
+    private DateTime? FilterReleaseDate;
+
+    private bool ShowModal = false;
+    private bool IsEditing = false;
+    private ReleaseItem CurrentItem = new();
+
+    private string GetStatusBadgeClass(string statusName)
+    {
+        return statusName switch
+        {
+            "No-Go" => "bg-danger",
+            "Go" => "bg-success",
+            "Blocked" => "bg-warning text-dark",
+            "Pending Review" => "bg-warning text-dark",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetIndicatorColor(string statusName)
+    {
+        return statusName switch
+        {
+            "Go" => "#28a745",
+            "No-Go" => "#dc3545",
+            "Blocked" => "#fd7e14",
+            "Pending Review" => "#ffc107",
+            _ => "#6c757d"
+        };
+    }
+
+    private string GetIndicatorStyle(string statusName)
+    {
+        return statusName switch
+        {
+            "Go" => "display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, white, #28a745 30%, #1e7e34 100%); box-shadow: inset 0 0 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2); border: 1px solid #1e7e34;",
+            "No-Go" => "display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, white, #dc3545 30%, #a71d2a 100%); box-shadow: inset 0 0 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2); border: 1px solid #a71d2a;",
+            "Blocked" => "display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, white, #fd7e14 30%, #c96a06 100%); box-shadow: inset 0 0 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2); border: 1px solid #c96a06;",
+            "Pending Review" => "display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, white, #ffc107 30%, #cc9900 100%); box-shadow: inset 0 0 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2); border: 1px solid #cc9900;",
+            _ => "display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, white, #6c757d 30%, #545b62 100%); box-shadow: inset 0 0 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2); border: 1px solid #545b62;"
+        };
+    }
+
+    private List<ReleaseItem> FilteredItems => AllItems.Where(i =>
+        (!FilterSprintNumber.HasValue || (i.SprintNumber.HasValue && i.SprintNumber.Value == FilterSprintNumber.Value)) &&
+        (!FilterStatusId.HasValue || i.StatusId == FilterStatusId) &&
+        (!FilterReleaseDate.HasValue || (i.ReleaseDate.HasValue && i.ReleaseDate.Value.Date == FilterReleaseDate.Value.Date))
+    ).ToList();
+
+    private bool CanSave => CurrentItem.SprintNumber.HasValue && CurrentItem.SprintNumber > 0 && 
+                           !string.IsNullOrWhiteSpace(CurrentItem.WorkItemId) && 
+                           !string.IsNullOrWhiteSpace(CurrentItem.Title);
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+    }
+
+    private void LoadData()
+    {
+        AllItems = Database.GetAllReleaseItems();
+        Developers = Database.GetAllDevelopers().Where(d => d.Active).ToList();
+        Testers = Database.GetAllTesters().Where(t => t.Active).ToList();
+        Statuses = Database.GetAllReleaseStatuses().Where(s => s.Active).ToList();
+        Applications = Database.GetAllApplications().Where(a => a.Active).ToList();
+    }
+
+    private void OnFilterChanged()
+    {
+        StateHasChanged();
+    }
+
+    private void UpdateStatus(ReleaseItem item, object? value)
+    {
+        if (value != null && int.TryParse(value.ToString(), out int statusId))
+        {
+            item.StatusId = statusId;
+            item.Status = Statuses.FirstOrDefault(s => s.Id == statusId);
+            Database.UpdateReleaseItem(item);
+            StateHasChanged();
+        }
+    }
+
+    private void UpdateReleaseDate(ReleaseItem item, object? value)
+    {
+        if (value != null && DateTime.TryParse(value.ToString(), out DateTime date))
+        {
+            item.ReleaseDate = date;
+            Database.UpdateReleaseItem(item);
+            StateHasChanged();
+        }
+    }
+
+    private void ClearFilters()
+    {
+        FilterSprintNumber = null;
+        FilterStatusId = null;
+        FilterReleaseDate = null;
+        StateHasChanged();
+    }
+
+    private void ShowAddModal()
+    {
+        CurrentItem = new ReleaseItem();
+        IsEditing = false;
+        ShowModal = true;
+    }
+
+    private void ShowEditModal(ReleaseItem item)
+    {
+        CurrentItem = new ReleaseItem
+        {
+            Id = item.Id,
+            SprintNumber = item.SprintNumber,
+            WorkItemId = item.WorkItemId,
+            WorkItemUrl = item.WorkItemUrl,
+            Title = item.Title,
+            DeveloperId = item.DeveloperId,
+            TesterId = item.TesterId,
+            StatusId = item.StatusId,
+            ApplicationId = item.ApplicationId,
+            ReleaseDate = item.ReleaseDate,
+            Notes = item.Notes,
+            About = item.About
+        };
+        IsEditing = true;
+        ShowModal = true;
+    }
+
+    private void CloseModal()
+    {
+        ShowModal = false;
+    }
+
+    private void SaveItem()
+    {
+        if (IsEditing)
+        {
+            Database.UpdateReleaseItem(CurrentItem);
+        }
+        else
+        {
+            Database.AddReleaseItem(CurrentItem);
+        }
+        CloseModal();
+        LoadData();
+    }
+
+    private async Task DeleteItem(int id)
+    {
+        if (await JS.InvokeAsync<bool>("Confirm", "Are you sure you want to delete this release item?"))
+        {
+            Database.DeleteReleaseItem(id);
+            LoadData();
+        }
+    }
+}

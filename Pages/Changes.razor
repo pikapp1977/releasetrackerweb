@@ -1,0 +1,98 @@
+@page "/changes"
+
+<PageTitle>What's New</PageTitle>
+
+<h3>What's New</h3>
+
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title">Recent Changes</h5>
+        
+        <h6 class="mt-3">Release Tracker Web Application (March 2026)</h6>
+        <ul>
+            <li>New web-based version of the Release Tracker application</li>
+            <li>Identical functionality to the Windows desktop application</li>
+            <li>SQLite database for data persistence</li>
+            <li>PDF report generation using QuestPDF</li>
+            <li>Responsive design that works on desktop and mobile devices</li>
+            <li>Docker support for containerized deployment</li>
+            <li>Can share database with desktop application</li>
+        </ul>
+
+        <h6 class="mt-3">Release Items List Features (March 2026)</h6>
+        <ul>
+            <li>Inline editing - change Status directly from the list using a dropdown</li>
+            <li>Inline date picker - change Release Date directly from the list</li>
+            <li>Status indicator - colored light (green/yellow/red/orange) shows status at a glance</li>
+            <li>Status filter dropdown to filter items by status</li>
+            <li>Release Date filter with date picker</li>
+            <li>Edit and Delete buttons displayed side-by-side</li>
+            <li>All columns vertically centered for better alignment</li>
+        </ul>
+
+        <h6 class="mt-3">Report Improvements (March 2026)</h6>
+        <ul>
+            <li>New "Change Management Release Notes" report format</li>
+            <li>Reports grouped by Application, then by Release Date</li>
+            <li>Only "Go" items included in reports</li>
+            <li>PDF export with professional formatting</li>
+            <li>Extra spacing between application groups in reports</li>
+        </ul>
+
+        <h6 class="mt-3">Application Management (March 2026)</h6>
+        <ul>
+            <li>Added ability to manage Applications</li>
+            <li>Applications appear in Release Items dropdown</li>
+            <li>Applications shown in reports grouped by application</li>
+        </ul>
+
+        <h6 class="mt-3">Status Features (March 2026)</h6>
+        <ul>
+            <li>Visual preview of status badge colors on Statuses management page</li>
+            <li>Status badge colors: Go (green), No-Go (red), Blocked (orange), Pending Review (yellow)</li>
+        </ul>
+
+        <h6 class="mt-3">Release Item Fields (March 2026)</h6>
+        <ul>
+            <li>Added "About" field for additional context</li>
+            <li>Added "Release Date" field for scheduling</li>
+            <li>Added "Application" field to associate items with applications</li>
+        </ul>
+
+        <h6 class="mt-3">Release Plans (March 2026)</h6>
+        <ul>
+            <li>New Release Plans page to manage release plans by sprint</li>
+            <li>Release Plans ordered by Release Date (most recent first)</li>
+            <li>Collapsible release plan cards - most recent expanded by default</li>
+            <li>Release Date field to specify planned release date</li>
+            <li>Applications to Release section with:
+                <ul>
+                    <li>Application selection</li>
+                    <li>Planned Start Time</li>
+                    <li>Deployment Duration (minutes)</li>
+                    <li>Downtime description</li>
+                    <li>Support Personnel names</li>
+                    <li>Per-application Rollback Plan</li>
+                </ul>
+            </li>
+            <li>Harden/Unharden toggle to lock release plans when agreed upon</li>
+            <li>When hardened: Edit/Delete buttons hidden, inline editing disabled</li>
+            <li>PDF Export for release plans with professional formatting</li>
+            <li>Release Items displayed for each sprint within the release plan</li>
+        </ul>
+
+        <h6 class="mt-3">Email Export (March 2026)</h6>
+        <ul>
+            <li>New Email Export feature on Reports page</li>
+            <li>Generate bulleted email content for stakeholders</li>
+            <li>Includes: Application name, Start Time, Duration, Downtime, Release Items (ID: Title)</li>
+            <li>Copy to clipboard functionality</li>
+            <li>Modal window for easy copy/paste into email</li>
+        </ul>
+
+        <h6 class="mt-3">Navigation Updates (March 2026)</h6>
+        <ul>
+            <li>Release Plans link positioned between Home and Developers</li>
+        </ul>
+    </div>
+</div>

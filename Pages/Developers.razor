@@ -1,0 +1,131 @@
+@page "/developers"
+@using ReleaseTrackerWeb.Data
+@using DevModel = ReleaseTrackerWeb.Models.Developer
+@inject DatabaseContext Database
+@inject IJSRuntime JS
+
+<h3>Developers</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="ShowAddModal">Add New Developer</button>
+</div>
+
+@if (DevList.Any())
+{
+    <table class="table table-striped" style="width: auto;">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 200px;">Name</th>
+                <th style="width: 80px;">Active</th>
+                <th style="width: 150px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var dev in DevList)
+            {
+                <tr>
+                    <td>@dev.Name</td>
+                    <td>
+                        <input type="checkbox" checked="@dev.Active" disabled />
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" @onclick="() => ShowEditModal(dev)">Edit</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteItem(dev.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No developers found.</p>
+}
+
+@if (ShowModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(IsEditing ? "Edit Developer" : "Add New Developer")</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label>Name *</label>
+                        <input type="text" class="form-control" @bind="CurrentItem.Name" />
+                    </div>
+                    <div class="mb-3">
+                        <label>
+                            <input type="checkbox" @bind="CurrentItem.Active" /> Active
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                    <button type="button" class="btn btn-primary" @onclick="SaveItem" disabled="@string.IsNullOrWhiteSpace(CurrentItem.Name)">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<DevModel> DevList = new();
+    private bool ShowModal = false;
+    private bool IsEditing = false;
+    private DevModel CurrentItem = new();
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+    }
+
+    private void LoadData()
+    {
+        DevList = Database.GetAllDevelopers();
+    }
+
+    private void ShowAddModal()
+    {
+        CurrentItem = new DevModel { Active = true };
+        IsEditing = false;
+        ShowModal = true;
+    }
+
+    private void ShowEditModal(DevModel dev)
+    {
+        CurrentItem = new DevModel { Id = dev.Id, Name = dev.Name, Active = dev.Active };
+        IsEditing = true;
+        ShowModal = true;
+    }
+
+    private void CloseModal()
+    {
+        ShowModal = false;
+    }
+
+    private void SaveItem()
+    {
+        if (IsEditing)
+        {
+            Database.UpdateDeveloper(CurrentItem);
+        }
+        else
+        {
+            Database.AddDeveloper(CurrentItem);
+        }
+        CloseModal();
+        LoadData();
+    }
+
+    private async Task DeleteItem(int id)
+    {
+        if (await JS.InvokeAsync<bool>("Confirm", "Are you sure you want to delete this developer?"))
+        {
+            Database.DeleteDeveloper(id);
+            LoadData();
+        }
+    }
+}

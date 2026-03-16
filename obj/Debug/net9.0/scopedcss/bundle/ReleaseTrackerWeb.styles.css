@@ -1,0 +1,99 @@
+/* _content/ReleaseTrackerWeb/Shared/MainLayout.razor.rz.scp.css */
+.page[b-4ktj5h2kz6] {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+main[b-4ktj5h2kz6] {
+    flex: 1;
+    padding-top: 1.5rem;
+}
+
+.content[b-4ktj5h2kz6] {
+    width: 100%;
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+@media (max-width: 768px) {
+    .content[b-4ktj5h2kz6] {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+}
+
+#blazor-error-ui[b-4ktj5h2kz6] {
+    color-scheme: light only;
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+    #blazor-error-ui .dismiss[b-4ktj5h2kz6] {
+        cursor: pointer;
+        position: absolute;
+        right: 0.75rem;
+        top: 0.5rem;
+    }
+/* _content/ReleaseTrackerWeb/Shared/NavMenu.razor.rz.scp.css */
+.navbar[b-9mm2r7v0sj] {
+    background: linear-gradient(90deg, rgb(5, 39, 103) 0%, #3a0647 100%) !important;
+}
+
+.navbar-brand[b-9mm2r7v0sj] {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: white !important;
+}
+
+.nav-link[b-9mm2r7v0sj] {
+    color: rgba(255, 255, 255, 0.85) !important;
+    padding: 0.5rem 1rem !important;
+    transition: all 0.3s ease;
+}
+
+.nav-link:hover[b-9mm2r7v0sj] {
+    color: white !important;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+.nav-link.active[b-9mm2r7v0sj] {
+    color: white !important;
+    background-color: rgba(255, 255, 255, 0.25);
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+.navbar-toggler[b-9mm2r7v0sj] {
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.navbar-toggler-icon[b-9mm2r7v0sj] {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.85%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+@media (max-width: 991.98px) {
+    .navbar-collapse[b-9mm2r7v0sj] {
+        background: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 100%);
+        padding: 1rem;
+        border-radius: 0 0 8px 8px;
+        margin-top: 0.5rem;
+    }
+    
+    .navbar-nav[b-9mm2r7v0sj] {
+        margin-bottom: 0.5rem;
+    }
+    
+    .nav-item[b-9mm2r7v0sj] {
+        margin-bottom: 0.25rem;
+    }
+}

@@ -1,0 +1,131 @@
+@page "/testers"
+@using ReleaseTrackerWeb.Data
+@using TesterModel = ReleaseTrackerWeb.Models.Tester
+@inject DatabaseContext Database
+@inject IJSRuntime JS
+
+<h3>Testers</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="ShowAddModal">Add New Tester</button>
+</div>
+
+@if (TesterList.Any())
+{
+    <table class="table table-striped" style="width: auto;">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 200px;">Name</th>
+                <th style="width: 80px;">Active</th>
+                <th style="width: 150px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var tester in TesterList)
+            {
+                <tr>
+                    <td>@tester.Name</td>
+                    <td>
+                        <input type="checkbox" checked="@tester.Active" disabled />
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" @onclick="() => ShowEditModal(tester)">Edit</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteItem(tester.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No testers found.</p>
+}
+
+@if (ShowModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(IsEditing ? "Edit Tester" : "Add New Tester")</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label>Name *</label>
+                        <input type="text" class="form-control" @bind="CurrentItem.Name" />
+                    </div>
+                    <div class="mb-3">
+                        <label>
+                            <input type="checkbox" @bind="CurrentItem.Active" /> Active
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                    <button type="button" class="btn btn-primary" @onclick="SaveItem" disabled="@string.IsNullOrWhiteSpace(CurrentItem.Name)">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<TesterModel> TesterList = new();
+    private bool ShowModal = false;
+    private bool IsEditing = false;
+    private TesterModel CurrentItem = new();
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+    }
+
+    private void LoadData()
+    {
+        TesterList = Database.GetAllTesters();
+    }
+
+    private void ShowAddModal()
+    {
+        CurrentItem = new TesterModel { Active = true };
+        IsEditing = false;
+        ShowModal = true;
+    }
+
+    private void ShowEditModal(TesterModel tester)
+    {
+        CurrentItem = new TesterModel { Id = tester.Id, Name = tester.Name, Active = tester.Active };
+        IsEditing = true;
+        ShowModal = true;
+    }
+
+    private void CloseModal()
+    {
+        ShowModal = false;
+    }
+
+    private void SaveItem()
+    {
+        if (IsEditing)
+        {
+            Database.UpdateTester(CurrentItem);
+        }
+        else
+        {
+            Database.AddTester(CurrentItem);
+        }
+        CloseModal();
+        LoadData();
+    }
+
+    private async Task DeleteItem(int id)
+    {
+        if (await JS.InvokeAsync<bool>("Confirm", "Are you sure you want to delete this tester?"))
+        {
+            Database.DeleteTester(id);
+            LoadData();
+        }
+    }
+}
